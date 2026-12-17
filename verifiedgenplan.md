@@ -342,7 +342,9 @@ domains:
 #vg-run { min-width: 8.6rem; justify-content: center; }
 .vg-btn-ghost:hover { background: #f1f4f6; }
 .vg-demo-status { min-height: 1.6em; margin: 0.7rem 0 0; color: var(--vg-text); font-size: 0.95rem; }
-.vg-demo-note { margin-top: 0.3rem; color: var(--vg-muted); font-size: 0.9rem; }
+.vg-demo-info { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 0.9rem; margin: 0.9rem 0 0; font-size: 0.9rem; line-height: 1.5; }
+.vg-demo-info dt { color: var(--vg-ink); font-weight: 700; }
+.vg-demo-info dd { margin: 0; color: var(--vg-text); }
 .vg-log-wrap h4 { margin: 0 0 0.45rem; padding: 0 !important; color: var(--vg-muted); font: 600 0.82rem 'Noto Sans', sans-serif; }
 .vg-log {
   position: relative;
@@ -614,7 +616,12 @@ svg .vs-faint { opacity: 0.3; }
 .vg-walk-pre[hidden] { display: none; }
 .vg-walk-pre .wl-wrap { display: block; }
 .vg-walk-pre .wl { display: block; min-height: 1.7em; padding: 0.05rem 1rem 0.05rem calc(0.8rem + (var(--ind, 0) + 2) * 1ch); text-indent: -2ch; border-left: 3px solid transparent; transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease; }
-.vg-walk-pre .wl.is-hl { border-left-color: var(--vg-proof-bright); background: rgba(54, 199, 147, 0.17); color: #fff; }
+.vg-walk-pre .wl { transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease, opacity 0.25s ease; }
+.vg-walk-pre.has-hl .wl:not(.is-hl) { opacity: 0.72; }
+.vg-walk-pre .wl.is-hl { border-left: 5px solid var(--vg-proof-bright); padding-left: calc(0.8rem - 2px + (var(--ind, 0) + 2) * 1ch); background: rgba(54, 199, 147, 0.3); color: #fff; }
+.vg-walk-pre .wl.is-hl .cm { color: #c3d3df; }
+.vg-walk-pre .wl.is-flash { animation: vg-hl-flash 0.7s ease-out; }
+@keyframes vg-hl-flash { 0% { background: rgba(54, 199, 147, 0.75); } 100% { background: rgba(54, 199, 147, 0.3); } }
 .vg-walk-pre .cm { color: #7f93a5; }
 .vg-walk-pre .kw { color: #7ddde0; }
 .vg-walk-pre .fn { color: #c9b8ff; }
@@ -853,13 +860,13 @@ svg .vs-faint { opacity: 0.3; }
     <div class="vg-card">
       <div class="vg-lead">
         <h2>Overview</h2>
-        <p>LLMs have shown strong performance on <em>generalized planning</em>, i.e. the generation of programs that solve the instances of a given PDDL planning domain. However, LLM-generated code does not come with a guarantee that it is correct on arbitrary instances. We show for the first time how to generate generalized plans with LLMs in a way that guarantees the correctness of the plans.</p>
-        <p>We achieve this by using the LLM to synthesize generalized plans as Lean programs, together with correctness proofs that are then automatically checked by Lean. We evaluate the method on 17 planning domains. For all of them, it produces a generalized plan with a Lean-checked correctness proof in each of three runs, taking 41 minutes per domain on average. For 16 of the domains, the proof covers all solvable instances that the domain’s instance generator can produce.</p>
+        <p>LLMs have shown strong performance on <em>generalized planning</em>, i.e. the generation of programs that solve the instances of a given PDDL planning domain. However, LLM-generated code does not come with a guarantee that it is correct on arbitrary instances. We show for the first time how to generate generalized plans with LLMs in a way that guarantees the <em>completeness</em> of the plans, i.e. that the generalized plan solves all instances of the specific domain.</p>
+        <p>We achieve this by using the LLM to synthesize generalized plans as Lean programs, together with completeness proofs that are then automatically checked by Lean. We evaluate the method on 17 planning domains. For all of them, it produces a generalized plan with a Lean-checked completeness proof in each of three runs, taking 41 minutes per domain on average. For 16 of the domains, the proof covers all solvable instances that the domain’s instance generator can produce.</p>
       </div>
 
       <div class="vg-demo" id="vg-demo">
         <div class="vg-demo-head">
-          <h3>A generalized plan on random instances</h3>
+          <h3>Example of a generalized plan on domain instances</h3>
           <div class="vg-seg" id="vg-domain" role="group" aria-label="Planning domain">
             <button type="button" aria-pressed="true" data-domain="spanner">Spanner</button>
             <button type="button" aria-pressed="false" data-domain="logistics">Logistics</button>
@@ -877,7 +884,11 @@ svg .vs-faint { opacity: 0.3; }
               <button type="button" class="vg-btn vg-btn-ghost" id="vg-new">New instance</button>
             </div>
             <p class="vg-demo-status" id="vg-status" aria-live="polite"></p>
-            <p class="vg-demo-note" id="vg-demo-note"></p>
+            <dl class="vg-demo-info">
+              <dt>Domain</dt><dd id="vg-demo-domain"></dd>
+              <dt>Plan</dt><dd id="vg-demo-plan"></dd>
+              <dt>Controls</dt><dd><em>Run the plan</em> plays all actions, <em>Next step</em> carries out one action at a time, and <em>New instance</em> draws another random instance.</dd>
+            </dl>
           </div>
           <div class="vg-log-wrap">
             <h4 id="vg-log-title">Plan computed by the program</h4>
@@ -1028,7 +1039,7 @@ For each nut, tighten it with a carried spanner that has not been used yet.</pre
 <section class="vgp-section" id="example">
   <div class="container is-max-desktop">
     <h2 class="vg-h2">Stepping through a generalized plan</h2>
-    <p class="vg-sub">The figure shows the strategy and the Lean program that the LLM generated for Spanner, as printed in the paper, next to an instance of the domain. At each step, the lines of the program that are responsible are highlighted, and the resulting action is carried out in the scene.</p>
+    <p class="vg-sub">The figure shows the strategy and the Lean program that the LLM generated for Spanner next to an instance of the domain. At each step, the lines of the program that are responsible are highlighted, and the resulting action is carried out in the scene.</p>
     <div class="vg-walk">
       <div class="vg-walk-code">
         <div class="vg-walk-code-head">
@@ -1253,7 +1264,7 @@ For each nut, tighten it with a carried spanner that has not been used yet.</pre
       <details>
         <summary>What is Lean, and why write the plan in it?</summary>
         <div>
-          <p>Lean is a functional programming language and proof assistant. It can be used to write programs and to state and prove theorems about them. All proofs are checked by Lean’s kernel, a small program that is much easier to trust than the LLM that wrote the proof. Writing the generalized plan in Lean means that the program and the proof of its correctness are expressed in the same language.</p>
+          <p>Lean is a functional programming language and proof assistant. It can be used to write programs and to state and prove theorems about them. All proofs are checked by Lean’s kernel, a small program that is much easier to trust than the LLM that wrote the proof. Writing the generalized plan in Lean means that the program and the proof of its completeness are expressed in the same language.</p>
         </div>
       </details>
       <details>
@@ -1781,17 +1792,20 @@ For each nut, tighten it with a carried spanner that has not been used yet.</pre
     var newBtn = document.getElementById('vg-new');
     var statusEl = document.getElementById('vg-status');
     var summaryEl = document.getElementById('vg-demo-summary');
-    var noteEl = document.getElementById('vg-demo-note');
+    var domainEl = document.getElementById('vg-demo-domain');
+    var planEl = document.getElementById('vg-demo-plan');
     var titleEl = document.getElementById('vg-demo-title');
     var logEl = document.getElementById('vg-log');
     var views = { spanner: SpannerView(demoSvg), logistics: LogisticsView(demoSvg) };
     var TEXT = {
       spanner: {
-        note: 'In Spanner, a man walks along a one-way path from the shed to the gate, picks up spanners on the way and uses them to tighten the loose nuts at the gate. Each spanner can only be used once. The program implements the strategy that the LLM generated for Spanner, which you can step through in detail further down. Clicking New instance creates another random instance, and the Lean proof guarantees that the program solves every valid one.',
+        domain: 'A man walks along a one-way path from the shed to the gate. On the way, he picks up spanners, which he needs to tighten the loose nuts at the gate. Each spanner can only be used once.',
+        plan: 'The program follows the strategy that the LLM generated for Spanner. You can step through this strategy and the Lean program in detail further down.',
         title: 'A Spanner instance: a man walks along a one-way path from the shed to the gate, picks up spanners on the way and tightens the nuts at the gate.'
       },
       logistics: {
-        note: 'In Logistics, packages have to be brought to their target locations, which are marked by dashed tags. Each city has a truck that drives between its locations, and an airplane flies between the airports. The program is based on one that the LLM generated for Logistics and transports one package at a time: by truck to the airport of its city, by plane to the airport of the target city, and from there by truck to the target location.',
+        domain: 'Packages have to be brought to their target locations, which are marked by dashed tags. Each city has a truck that drives between its locations, and an airplane flies between the airports.',
+        plan: 'The program follows the strategy that the LLM generated for Logistics. It transports one package at a time: by truck to the airport of its city, by plane to the airport of the target city, and from there by truck to the target location.',
         title: 'A Logistics instance: cities with an airport and other locations, one truck per city, an airplane, and packages that must reach their target locations.'
       }
     };
@@ -1891,7 +1905,8 @@ For each nut, tighten it with a carried spanner that has not been used yet.</pre
       }
       view = views[domain];
       reset();
-      noteEl.textContent = TEXT[domain].note;
+      domainEl.textContent = TEXT[domain].domain;
+      planEl.textContent = TEXT[domain].plan;
       titleEl.textContent = TEXT[domain].title;
       statusEl.textContent = 'New instance generated. The program computes a plan with ' + plan.length + ' actions for it.';
       setButtons();
@@ -1960,7 +1975,13 @@ For each nut, tighten it with a carried spanner that has not been used yet.</pre
       Array.prototype.forEach.call(pres, function (pre) {
         var lines = k ? LINES[pre.getAttribute('data-view')][k] : [];
         var spans = pre.querySelectorAll('.wl');
-        Array.prototype.forEach.call(spans, function (sp, i) { sp.classList.toggle('is-hl', lines.indexOf(i) >= 0); });
+        pre.classList.toggle('has-hl', lines.length > 0);
+        Array.prototype.forEach.call(spans, function (sp, i) {
+          var on = lines.indexOf(i) >= 0;
+          sp.classList.toggle('is-hl', on);
+          sp.classList.remove('is-flash');
+          if (on && !reduceMotion) { void sp.offsetWidth; sp.classList.add('is-flash'); }
+        });
       });
     }
     function showState(s) {
@@ -2169,17 +2190,17 @@ For each nut, tighten it with a carried spanner that has not been used yet.</pre
       var byLoc = {};
       inst.spat.forEach(function (l) { byLoc[l] = (byLoc[l] || 0) + 1; });
       Object.keys(byLoc).forEach(function (l) {
-        var x = xs[l] + (Number(l) === 0 ? 20 : 0);
-        wrench(mini, x, Ym + 20, n > 16 ? 0.42 : 0.5);
-        if (byLoc[l] > 1) { var t = el('text', { x: x + 6, y: Ym + 33, 'class': 'vm-count' + (inst.kind === 'fail' ? ' is-odd' : '') }, mini); t.textContent = '×' + byLoc[l]; }
+        var cnt = byLoc[l];
+        for (var j = 0; j < cnt; j++) {
+          var w = wrench(mini, xs[l] + (j - (cnt - 1) / 2) * 15, Ym + 21, 0.62);
+          if (cnt > 1 && inst.kind === 'fail') { w.setAttribute('class', 'vg-wrench vm-dup'); }
+        }
       });
-      var shown = Math.min(inst.nuts, 3);
-      for (var q = 0; q < shown; q++) {
-        var ng = el('g', { 'class': 'vm-nut' + (inst.emptyGoal ? ' vm-faded' : ''), transform: 'translate(' + (x1 - 14 + q * 14) + ' ' + (Ym + 22) + ') scale(0.7)' }, mini);
+      for (var q = 0; q < inst.nuts; q++) {
+        var ng = el('g', { 'class': 'vm-nut' + (inst.emptyGoal ? ' vm-faded' : ''), transform: 'translate(' + (x1 + (q - (inst.nuts - 1) / 2) * 15) + ' ' + (Ym + 22) + ') scale(0.75)' }, mini);
         el('polygon', { points: '8,0 4,6.93 -4,6.93 -8,0 -4,-6.93 4,-6.93' }, ng);
         el('circle', { r: 2.8 }, ng);
       }
-      if (inst.nuts > 3) { var tn = el('text', { x: x1 + 14, y: Ym + 38, 'class': 'vm-count', 'text-anchor': 'middle' }, mini); tn.textContent = inst.nuts + ' nuts'; }
     }
     function pl(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
     function describe(inst) {
